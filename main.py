@@ -17,34 +17,39 @@ anyway.
 """
 
 import os
+import sys
 from pathlib import Path
 
-LINE = (
+HOROSCOPE = (
     "Pisces: the reviewer who only read your commit message will approve "
     "your pull request in four minutes, and you will merge it anyway."
 )
+
 MAX_CHARS = 159
 
 
-def validate(line):
-    """Return the character count, or raise if the line breaks a gate."""
-    n = len(line)
-    if n < 1 or n > MAX_CHARS:
-        raise ValueError(f"entry must be 1-{MAX_CHARS} characters, got {n}")
+def check_line(line):
+    """Count the characters, failing loudly on any broken gate rule."""
+    count = len(line)
+    problems = []
+    if count < 1 or count > MAX_CHARS:
+        problems.append(f"length {count} outside 1-{MAX_CHARS}")
     if not line.strip():
-        raise ValueError("entry must not be only whitespace")
+        problems.append("only whitespace")
     if "\n" in line or "\r" in line:
-        raise ValueError("entry must be a single line")
-    return n
+        problems.append("more than one line")
+    if problems:
+        sys.exit("entry invalid: " + "; ".join(problems))
+    return count
 
 
 def main():
-    n = validate(LINE)
-    out_dir = Path(os.environ.get("OUTPUT_DIR", "/output"))
-    out_dir.mkdir(parents=True, exist_ok=True)
-    target = out_dir / "entry.txt"
-    target.write_text(LINE, encoding="utf-8")
-    print(f"wrote {n} characters to {target}")
+    count = check_line(HOROSCOPE)
+    out = Path(os.environ.get("OUTPUT_DIR", "/output")) / "entry.txt"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    # Exactly the line, no trailing newline, so the file holds 132 chars.
+    out.write_text(HOROSCOPE, encoding="utf-8")
+    print(f"wrote {count} characters to {out}")
 
 
 if __name__ == "__main__":
